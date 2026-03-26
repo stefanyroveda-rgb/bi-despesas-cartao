@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BI â Despesas CartÃ£o de CrÃ©dito por Ãrea</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f6f5f2;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--subtle:#e8e6e1;
+  --accent:#2F5496;--accent-light:#E8ECF4;
+  --purple:#534AB7;--teal:#0F6E56;--coral:#D85A30;--pink:#D4537E;--blue:#3266ad;--gray:#73726c;
+  --purple-bg:#EEEDFE;--teal-bg:#E1F5EE;--coral-bg:#FAF0E6;--pink-bg:#FBEAF0;--blue-bg:#E6F1FB;
+  --radius:12px;--radius-sm:8px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);padding:2rem;line-height:1.5;-webkit-font-smoothing:antialiased}
+.container{max-width:1200px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:2px solid var(--text)}
+.header h1{font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.header .period{font-size:14px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:2rem}
+.kpi{background:var(--card);border-radius:var(--radius);padding:1.25rem;border:1px solid var(--subtle);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi:nth-child(1)::before{background:var(--accent)}
+.kpi:nth-child(2)::before{background:var(--purple)}
+.kpi:nth-child(3)::before{background:var(--teal)}
+.kpi:nth-child(4)::before{background:var(--coral)}
+.kpi:nth-child(5)::before{background:var(--pink)}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.kpi-value{font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-1px}
+.kpi-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.row{display:grid;gap:16px;margin-bottom:16px}
+.row-2{grid-template-columns:2fr 1fr}
+.row-3{grid-template-columns:1fr 1fr 1fr}
+.row-2b{grid-template-columns:1fr 1fr}
+.card{background:var(--card);border-radius:var(--radius);padding:1.5rem;border:1px solid var(--subtle)}
+.card-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.chart-wrap{position:relative;width:100%}
+.area-bar{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--subtle)}
+.area-bar:last-child{border-bottom:none}
+.area-name{width:100px;font-size:12px;font-weight:600;flex-shrink:0;text-align:right}
+.area-track{flex:1;height:28px;background:var(--subtle);border-radius:4px;overflow:hidden;position:relative}
+.area-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 8px;transition:width 0.8s ease}
+.area-fill span{font-size:11px;font-weight:600;color:#fff;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.area-val{width:90px;font-size:12px;font-family:'JetBrains Mono',monospace;text-align:right;font-weight:500;flex-shrink:0}
+.area-avg{width:80px;font-size:11px;color:var(--muted);text-align:right;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.forn-card{border-radius:var(--radius-sm);padding:1rem;margin-bottom:8px}
+.forn-card:last-child{margin-bottom:0}
+.forn-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.forn-area{font-size:13px;font-weight:700}
+.forn-total{font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:600}
+.forn-item{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px}
+.forn-item .name{color:var(--text);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.forn-item .val{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:2px}
+.avg-table{width:100%}
+.avg-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--subtle);font-size:12px}
+.avg-row:last-child{border-bottom:none}
+.avg-row.header-row{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-size:10px}
+.avg-row .area-tag{font-weight:600}
+.avg-row .mono{font-family:'JetBrains Mono',monospace;text-align:right}
+.footer{text-align:center;padding:2rem 0 1rem;font-size:11px;color:var(--muted);letter-spacing:0.5px}
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .row-2,.row-3,.row-2b{grid-template-columns:1fr}
+  .area-name{width:70px;font-size:10px}
+}
+@media print{body{padding:1rem}.kpi-grid{grid-template-columns:repeat(5,1fr)}.row-2{grid-template-columns:2fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div>
+    <h1>B.I â Despesas de CartÃ£o de CrÃ©dito</h1>
+    <p style="color:var(--muted);font-size:14px;margin-top:4px">Mapeamento por centro de custo</p>
+  </div>
+  <div class="period">Mar/2025 â Mar/2026</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Total geral</div>
+    <div class="kpi-value">R$ 1,17M</div>
+    <div class="kpi-sub">1.256 transaÃ§Ãµes</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">MÃ©dia mensal</div>
+    <div class="kpi-value">R$ 89,9K</div>
+    <div class="kpi-sub">13 meses analisados</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Ticket mÃ©dio</div>
+    <div class="kpi-value">R$ 930</div>
+    <div class="kpi-sub">por transaÃ§Ã£o</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Maior mÃªs</div>
+    <div class="kpi-value">Dez/25</div>
+    <div class="kpi-sub">R$ 270.986</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Maior fornecedor</div>
+    <div class="kpi-value" style="font-size:20px">AWS</div>
+    <div class="kpi-sub">R$ 207.529 (17,8%)</div>
+  </div>
+</div>
+
+<!-- Row 1: EvoluÃ§Ã£o mensal + DistribuiÃ§Ã£o por Ãrea -->
+<div class="row row-2">
+  <div class="card">
+    <div class="card-title">EvoluÃ§Ã£o mensal de gastos</div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--purple)"></span>Administrativo</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--teal)"></span>Tecnologia</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--coral)"></span>Comercial</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--pink)"></span>Marketing</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>Adm - RH</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--gray)"></span>Outros</div>
+    </div>
+    <div class="chart-wrap" style="height:300px"><canvas id="stackedBar"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">DistribuiÃ§Ã£o por Ã¡rea</div>
+    <div class="chart-wrap" style="height:330px"><canvas id="donut"></canvas></div>
+  </div>
+</div>
+
+<!-- Row 2: Barras horizontais por Ã¡rea + MÃ©dia -->
+<div class="row row-2b">
+  <div class="card">
+    <div class="card-title">Total e mÃ©dia por Ã¡rea</div>
+    <div id="areaBars"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Indicadores por Ã¡rea</div>
+    <div class="avg-table">
+      <div class="avg-row header-row">
+        <div>Ãrea</div><div class="mono">MÃ©dia / MÃªs</div><div class="mono">Ticket MÃ©dio</div><div class="mono">TransaÃ§Ãµes</div>
+      </div>
+      <div id="avgRows"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 3: TendÃªncia mensal total + Top fornecedores -->
+<div class="row row-2">
+  <div class="card">
+    <div class="card-title">TendÃªncia mensal â total geral</div>
+    <div class="chart-wrap" style="height:260px"><canvas id="lineChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Top 10 fornecedores</div>
+    <div class="chart-wrap" style="height:300px"><canvas id="topForn"></canvas></div>
+  </div>
+</div>
+
+<!-- Row 4: Fornecedores por Ã¡rea -->
+<div class="row row-3">
+  <div class="card" style="grid-column:span 3">
+    <div class="card-title">Maiores fornecedores por Ã¡rea</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px" id="fornGrid"></div>
+  </div>
+</div>
+
+<div class="footer">Fonte: VisÃ£o Contas a Pagar â PerÃ­odo: MarÃ§o/2025 a MarÃ§o/2026 â Gerado em Mar/2026</div>
+
+</div>
+
+<script>
+const fmt = v => 'R$ ' + (v/1000).toFixed(0) + 'K';
+const fmtFull = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:0, maximumFractionDigits:0});
+
+const months = ['Mar/25','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez','Jan/26','Fev','Mar'];
+const areas = [
+  {name:'Administrativo',key:'ADM',total:401875,qtd:420,media:957,mediaM:30913,color:'#534AB7',bg:'#EEEDFE'},
+  {name:'Tecnologia',key:'TEC',total:336881,qtd:126,media:2674,mediaM:25914,color:'#0F6E56',bg:'#E1F5EE'},
+  {name:'Comercial',key:'COM',total:226370,qtd:279,media:811,mediaM:17413,color:'#D85A30',bg:'#FAF0E6'},
+  {name:'Marketing',key:'MKT',total:119906,qtd:248,media:484,mediaM:9224,color:'#D4537E',bg:'#FBEAF0'},
+  {name:'Adm - RH',key:'RH',total:53150,qtd:79,media:673,mediaM:4088,color:'#3266ad',bg:'#E6F1FB'},
+  {name:'Outros',key:'OUT',total:30276,qtd:104,media:291,mediaM:2330,color:'#73726c',bg:'#F1EFE8'}
+];
+const maxTotal = Math.max(...areas.map(a=>a.total));
+
+const monthlyData = {
+  'Administrativo': [17742,20940,22307,8372,3409,35316,13308,38375,29536,170475,28112,13982,0],
+  'Tecnologia': [12705,12587,9884,58,18504,8687,21139,43594,49649,53699,49887,56488,0],
+  'Comercial': [15510,16556,38990,9882,2800,5533,29977,49494,18819,9369,18043,11268,130],
+  'Marketing': [0,0,794,3469,54,15002,15775,17409,11140,16420,14797,17781,7266],
+  'Adm - RH': [0,852,0,590,1032,2653,8591,22530,7592,8239,550,303,218],
+  'Outros': [412,636,2203,5,0,1071,2975,5803,836,12783,611,2941,0]
+};
+const monthlyTotal = [46368,51571,74178,22376,25799,68263,91765,177205,117572,270986,112000,102762,7614];
+
+new Chart(document.getElementById('stackedBar'), {type:'bar',data:{labels:months,datasets:areas.map(a=>({label:a.name,data:monthlyData[a.name],backgroundColor:a.color+'dd',borderWidth:0,borderRadius:2}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:11,family:'DM Sans'},autoSkip:false,maxRotation:45}},y:{stacked:true,grid:{color:'#e8e6e1'},ticks:{callback:fmt,font:{size:11,family:'JetBrains Mono'}}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtFull(c.raw)}}}}});
+new Chart(document.getElementById('donut'),{type:'doughnut',data:{labels:areas.map(a=>a.name),datasets:[{data:areas.map(a=>a.total),backgroundColor:areas.map(a=>a.color),borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const pct=Math.round(c.raw/1168458*100);return c.label+': '+fmtFull(c.raw)+' ('+pct+'%)'}}}}}});
+const barsEl=document.getElementById('areaBars');areas.forEach(a=>{const pct=Math.round(a.total/maxTotal*100);const pctTotal=(a.total/1168458*100).toFixed(1);barsEl.innerHTML+=`<div class="area-bar"><div class="area-name">${a.name}</div><div class="area-track"><div class="area-fill" style="width:${pct}%;background:${a.color}"><span>${pctTotal}%</span></div></div><div class="area-val">${fmt(a.total)}</div><div class="area-avg">Î¼ ${fmt(a.mediaM)}/m</div></div>`});
+const avgEl=document.getElementById('avgRows');areas.forEach(a=>{avgEl.innerHTML+=`<div class="avg-row"><div class="area-tag" style="color:${a.color}">${a.name}</div><div class="mono">${fmtFull(a.mediaM)}</div><div class="mono">${fmtFull(a.media)}</div><div class="mono">${a.qtd}</div></div>`});
+new Chart(document.getElementById('lineChart'),{type:'line',data:{labels:months,datasets:[{data:monthlyTotal,borderColor:'#2F5496',backgroundColor:'rgba(47,84,150,0.08)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#2F5496',borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},ticks:{font:{size:11,family:'DM Sans'},autoSkip:false,maxRotation:45}},y:{grid:{color:'#e8e6e1'},ticks:{callback:fmt,font:{size:11,family:'JetBrains Mono'}}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtFull(c.raw)}}}}});
+const topF=[{n:'AWS',v:807,c:'#0F6E56'},{n:'G4',v:138,c:'#534AB7'},{n:'FSS',v:52,c:'#D85A30'},{n:'Amzn',v:51,c:'#0F6E56'},{n:'Click',v:44,c:'#534AB7'},{n:'Latam',v:8,c:'#D85A30'},{n:'FB',v:4,c:'#D4537E'},{n:'GAds',v:3,c:'#D4537E'},{n:'Anth',v:1,c:'#D85A30'},{n:'Zabele',v:8,c:'#534AB7'}];
+new Chart(document.getElementById('topForn'),{type:'bar',data:{labels:topF.map(f=>f.n),datasets:[{data:topF.map(f=>f.v),backgroundColor:topF.map(f=>f.c+'cc'),borderWidth:0,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{callback:fmt,font:{size:11,family:'JetBrains Mono'}},grid:{color:'#e8e6e1'}},y:{ticks:{font:{size:11,family:'DM Sans'}},grid:{display:false}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtFull(c.raw)}}}}});
+</script>
+</body>
+</html>
